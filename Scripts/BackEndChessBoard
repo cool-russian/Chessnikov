@@ -1,0 +1,148 @@
+chess_board = [ ['r','n','b','q','k','b','n','r'],
+                ['p','p','p','p','p','p','p','p'],
+                [' ',' ',' ',' ',' ',' ',' ',' '],
+                [' ',' ',' ',' ',' ',' ',' ',' '],
+                [' ',' ',' ',' ',' ',' ',' ',' '],
+                [' ',' ',' ',' ',' ',' ',' ',' '],
+                ['P','P','P','P','P','P','P','P'],
+                ['R','N','B','Q','K','B','N','R'] ]
+
+def GetRowColumn(piece_name):
+    if len(piece_name) == 3:
+        piece_name = piece_name[1:4:1]
+    column = ord(piece_name[0].lower()) - 97
+    row = 8 - int(piece_name[1])
+    return row, column
+
+def IsPawn(piece_name):
+    return True if piece_name[0].lower() == 'p' else False
+
+def IsKnight(piece_name):
+    return True if piece_name[0].lower() == 'n' else False
+
+def IsBishop(piece_name):
+    return True if piece_name[0].lower() == 'b' else False
+
+def IsRook(piece_name):
+    return True if piece_name[0].lower() == 'r' else False
+
+def IsQueen(piece_name):
+    return True if piece_name[0].lower() == 'q' else False
+
+def IsKing(piece_name):
+    return True if piece_name[0].lower() == 'k' else False
+
+def IsWhite(piece_name):
+    return True if piece_name[0].isupper() else False
+
+def IsBlack(piece_name):
+    return True if piece_name[0].islower() else False
+
+def IsSameColour(piece_name1, piece_name2):
+     try:
+        return True if piece_name1[0].isupper() == piece_name2[0].isupper() else False
+     except:
+        return False
+    #return true if same colour, false for any other reason. 
+
+def CombineAndPrune(piece_name, moves):
+    legal_moves = []
+    row, column = GetRowColumn(piece_name)
+    for i in moves:
+        if row + i[0] < 0 or column + i[1] < 0 or row + i[0] > 7 or column + i[1] > 7:
+            pass
+        else:
+            legal_moves.append( ( row + i[0], column + i[1] ) )
+    return legal_moves
+    #This fncn performs matrix addition between the current position and hypothetically possible movements
+    #if any index goes beyond the board, it does not get added to legal_moves.
+
+def GetPiece(position, chess_brd):
+    try:
+        piece = chess_brd[position[0]][position[1]]
+    except:
+        print("error/fncn:GetPiece/file:BackEndChessBoard")
+        piece = ''
+    return piece
+    #returns 'empty' if errror is encountered
+
+def RemoveFriendlyFire(piece_name, legal_moves, chess_brd):
+    for i in legal_moves:
+        if IsSameColour( GetPiece(i, chess_brd), piece_name ):
+            legal_moves.remove(i)
+    return legal_moves
+
+
+def move_piece(start_index, end_index, chess_brd):
+    try:
+        chess_brd[start_index[0]][start_index[1]], chess_board[end_index[0]][end_index[1]] = ' ' ,chess_brd[start_index[0]][start_index[1]]
+    except:
+        print("inputerror/funcn:move_piece/file:BackEndChessBoard")
+    return chess_brd 
+    #replaces target sq with pice from starting sq, replaces starting sq with ' ' and returns chess_brd.
+
+def highlevel_move_piece(piece_name, ending_sq, chess_brd):
+    row, column = GetRowColumn(piece_name)
+    if not chess_brd[row][column] == piece_name[0]:
+        print("inputerror/fncn:highlevel_move_piece()/file:BackEndChessBoard")
+    else:
+        start_indx = (row, column)
+
+        row, column = GetRowColumn(ending_sq)
+        end_indx = (row, column)
+
+        if chess_brd[row][column].isupper() == piece_name[0].isupper():
+            print("logicalerror/fncn:highlevel_move_piece()/file:BackEndChessBoard")
+        else:
+            chess_brd = move_piece(start_indx, end_indx, chess_brd)
+    return chess_brd
+    #addon to move_piece() to make the input more user friendly. Basically the exact same function.
+    #This fncn returns the same board it encounters any error in its processing AFTER printing error message.
+    #It will recognise and raise error if self capture is played
+print(*(i for i in highlevel_move_piece('Nb1', 'c3', chess_board)), sep = '\n') #the code i used to test this.
+    
+def GetLegalMoves(piece_name, chess_brd) -> list:
+    pawn = [(1, 0), (2, 0), (-1, 0), (-2, 0)]
+    knight = [(2, 1), (2, -1), (-2, 1), (-2, -1), (1, 2), (1, -2), (-1, 2), (-1, -2)]
+    bishop = [(1, 1), (1, -1), (-1, 1), (-1, -1), (2, 2), (2, -2), (-2, 2), (-2, -2),
+              (3, 3), (3, -3), (-3, 3), (-3, -3), (4, 4), (4, -4), (-4, 4), (-4, -4),
+              (5, 5), (5, -5), (-5, 5), (-5, -5), (6, 6), (6, -6), (-6, 6), (-6, -6),
+              (7, 7), (7, -7), (-7, 7), (-7, -7)]
+    rook =  [(0, 1), (0, -1), (-1, 0), (-1, 0), (0, 2), (0, -2), (-2, 0), (-2, 0), (0, 3),
+            (0, -3), (-3, 0), (-3, 0), (0, 4), (0, -4), (-4, 0), (-4, 0), (0, 5), (0, -5),
+            (-5, 0), (-5, 0), (0, 6), (0, -6), (-6, 0), (-6, 0), (0, 7), (0, -7), (-7, 0),
+            (-7, 0)]
+    queen = bishop.extend(rook)
+    king = [(0,1), (0,-1), (1, 0), (-1, 0), (1, 1), (-1,1), (1, -1), (-1, -1)]
+    current_row, current_column = GetRowColumn(piece_name)
+    
+    if IsPawn(piece_name):
+        if IsWhite(piece_name):
+            pawn.remove((-1, 0)); pawn.remove((-2, 0))
+            if current_row != 2:
+                pawn.remove((2,0))
+        else:
+            pawn.remove((1, 0)); pawn.remove((2, 0))
+            if current_row != 7:
+                pawn.remove((2, 0))
+        legal_moves = CombineAndPrune(piece_name, pawn)
+    
+    elif IsKnight(piece_name):
+        legal_moves = CombineAndPrune(piece_name, knight)
+
+    elif IsBishop(piece_name):
+        legal_moves = CombineAndPrune(piece_name, bishop)
+
+    elif IsRook(piece_name):
+        legal_moves = CombineAndPrune(piece_name, rook)
+    
+    elif IsQueen(piece_name):
+        legal_moves = CombineAndPrune(piece_name, queen)
+
+    elif IsKing(piece_name):
+        legal_moves = CombineAndPrune(piece_name, king)
+ 
+    legal_moves = RemoveFriendlyFire(piece_name, legal_moves, chess_brd)
+    return legal_moves
+    #returns all legal moves possible by given piece. does not check if the move causes a discovered check.
+print(GetLegalMoves('Nc5', chess_board))
